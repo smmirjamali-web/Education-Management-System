@@ -15,6 +15,13 @@ class CustomUser(AbstractUser):
         return self.username
 
 
+class School(models.Model):
+    name = models.CharField(max_length=50)
+
+    def __str__(self):
+        return self.name
+
+
 class Teacher(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -23,25 +30,18 @@ class Teacher(models.Model):
     )
     phone = models.CharField(max_length=15)
     emergency_phone = models.CharField(max_length=15)
-
+    school = models.ForeignKey(
+        School, on_delete=models.CASCADE, related_name="teachers"
+    )
 
     def __str__(self):
         return self.user.get_full_name() or self.user.username
-
-
-class School(models.Model):
-    name = models.CharField(max_length=50)
-
-
-    def __str__(self):
-        return self.name
 
 
 class AcademicTerm(models.Model):
     title = models.CharField(max_length=25)
     start_date = models.DateField()
     end_date = models.DateField()
-
 
     def __str__(self):
         return self.title
@@ -56,7 +56,6 @@ class Class(models.Model):
     teacher = models.ForeignKey(
         Teacher, on_delete=models.CASCADE, related_name="classes"
     )
-
 
     def __str__(self):
         return self.title
