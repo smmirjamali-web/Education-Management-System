@@ -35,7 +35,7 @@ class TeacherProfileSerializer(serializers.ModelSerializer):
         fields = ["id", "phone", "emergency_phone"]
 
 
-# --- User Serializer (برای اندپوینت /api/users/me/) ---
+# --- User Serializer  ---
 class UserSerializer(serializers.ModelSerializer):
     teacher_profile = TeacherProfileSerializer(read_only=True)
 
@@ -53,7 +53,7 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "role"]
 
 
-# --- Base Data Models Serializers (فاز ۱ و ۲) ---
+# --- Base Data Models Serializers  ---
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
         model = School
