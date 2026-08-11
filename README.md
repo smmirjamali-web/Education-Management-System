@@ -50,7 +50,7 @@ This project does not support public sign-up. All users are created by the syste
 Create a new user with a selected role:
 
 ```bash
-python manage.py create_user --username=teacher1 --password=<password> --role=teacher --full-name='Teacher One' --phone=09121234567 --emergency-phone=09121230001
+python manage.py create_user --username=teacher1 --password=<password> --role=teacher --phone=09121234567 --emergency-phone=09121230001
 ```
 
 Create default sample data for initial evaluation:
@@ -76,7 +76,7 @@ Make sure a PostgreSQL server is running and the database/user exist (or create 
 
 ```bash
 python manage.py migrate
-python manage.py seed_demo_data
+python manage.py seed_data
 python manage.py runserver
 ```
 
