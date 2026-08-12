@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
@@ -116,6 +118,22 @@ class TeacherClassAssignment(SoftDeleteModel):
     def clean(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError("تاریخ پایان همکاری نمی‌تواند قبل از تاریخ شروع باشد.")
+
+        if self.assigned_class_id and self.start_date:
+            assignments = TeacherClassAssignment.objects.filter(
+                assigned_class=self.assigned_class
+            )
+            if self.pk:
+                assignments = assignments.exclude(pk=self.pk)
+
+            for assign in assignments:
+                assign_end = assign.end_date or date.max
+                current_end = self.end_date or date.max
+
+                if self.start_date <= assign_end and assign.start_date <= current_end:
+                    raise ValidationError(
+                        "بازه زمانی این انتساب با انتساب دیگری برای این کلاس هم‌پوشانی دارد."
+                    )
 
     def __str__(self):
         return f"{self.teacher} -> {self.assigned_class} ({self.start_date} to {self.end_date or 'Present'})"
