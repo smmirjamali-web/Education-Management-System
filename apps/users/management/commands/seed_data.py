@@ -20,8 +20,6 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         self.stdout.write("Seeding data for Phase 2...")
 
-        # 1. کاربران و مربی‌ها (Users & Teachers)
-        # مربی اول
         u_teacher1, _ = CustomUser.objects.get_or_create(
             username="teacher_sample",
             defaults={
@@ -38,7 +36,6 @@ class Command(BaseCommand):
             defaults={"phone": "09121111111", "emergency_phone": "09129991111"},
         )
 
-        # مربی دوم
         u_teacher2, _ = CustomUser.objects.get_or_create(
             username="teacher_reza",
             defaults={
@@ -55,7 +52,6 @@ class Command(BaseCommand):
             defaults={"phone": "09122222222", "emergency_phone": "09129992222"},
         )
 
-        # مسئول آموزش (Education Officer)
         u_edu, _ = CustomUser.objects.get_or_create(
             username="education_officer",
             defaults={
@@ -67,7 +63,6 @@ class Command(BaseCommand):
         u_edu.set_password("pass1234")
         u_edu.save()
 
-        # مسئول مالی (Finance Officer)
         u_fin, _ = CustomUser.objects.get_or_create(
             username="finance_officer",
             defaults={
@@ -79,7 +74,6 @@ class Command(BaseCommand):
         u_fin.set_password("pass1234")
         u_fin.save()
 
-        # 2. مدرسه‌ها (Schools)
         school1, _ = School.objects.get_or_create(
             name="مدرسه نمونه شهید بهشتی",
             defaults={"address": "تهران، خیابان آزادی، پلاک ۱۰"},
@@ -89,7 +83,6 @@ class Command(BaseCommand):
             defaults={"address": "تهران، خیابان ولیعصر، بالاتر از ونک"},
         )
 
-        # 3. ترم‌های تحصیلی (Academic Terms)
         term_summer, _ = AcademicTerm.objects.get_or_create(
             title="ترم تابستان ۱۴۰۵",
             defaults={
@@ -107,7 +100,6 @@ class Command(BaseCommand):
             },
         )
 
-        # 4. کلاس‌ها (Classes)
         class_python, _ = Class.objects.get_or_create(
             title="پایتون مقدماتی",
             school=school1,
@@ -129,8 +121,6 @@ class Command(BaseCommand):
             defaults={"session_duration": Class.DurationChoices.MIN_60},
         )
 
-        # 5. انتساب مربیان به کلاس‌ها (Teacher Class Assignments)
-        # سناریوی ۱: انتساب علی محمدی به کلاس پایتون (تیر ماه)
         TeacherClassAssignment.objects.get_or_create(
             teacher=t_profile1,
             assigned_class=class_python,
@@ -140,7 +130,6 @@ class Command(BaseCommand):
             },
         )
 
-        # سناریوی ۲: انتساب رضا حسینی به همان کلاس پایتون بعد از علی محمدی (مرداد تا شهریور - بدون هم‌پوشانی)
         TeacherClassAssignment.objects.get_or_create(
             teacher=t_profile2,
             assigned_class=class_python,
@@ -150,7 +139,6 @@ class Command(BaseCommand):
             },
         )
 
-        # سناریوی ۳: انتساب علی محمدی به کلاس جنگو
         TeacherClassAssignment.objects.get_or_create(
             teacher=t_profile1,
             assigned_class=class_django,
