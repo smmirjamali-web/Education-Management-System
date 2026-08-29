@@ -60,8 +60,12 @@ class UserSerializer(serializers.ModelSerializer):
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
         model = School
-        fields = ["id", "name", "address"]
+        fields = ["id", "name", "address", "postal_code"]
 
+    def validate_postal_code(self, value):
+        if not value.isdigit() or len(value) != 10:
+            raise serializers.ValidationError("کد پستی باید دقیقا یک عدد 10 رقمی باشد.")
+        return value
 
 class AcademicTermSerializer(serializers.ModelSerializer):
     class Meta:
@@ -159,6 +163,21 @@ class TeacherClassAssignmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"end_date": "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."}
             )
+
+        if assigned_class and assigned_class.academic_term:
+            term = assigned_class.academic_term
+            if start_date < term.start_date:
+                raise serializers.ValidationError(
+                    {
+                        "start_date": f"تاریخ شروع انتساب نمی‌تواند قبل از تاریخ شروع ترم ({term.start_date}) باشد."
+                    }
+                )
+            if end_date and term.end_date and end_date > term.end_date:
+                raise serializers.ValidationError(
+                    {
+                        "end_date": f"تاریخ پایان انتساب نمی‌تواند بعد از تاریخ پایان ترم ({term.end_date}) باشد."
+                    }
+                )
 
         assignments = TeacherClassAssignment.objects.filter(
             assigned_class=assigned_class
