@@ -76,11 +76,17 @@ class Command(BaseCommand):
 
         school1, _ = School.objects.get_or_create(
             name="مدرسه نمونه شهید بهشتی",
-            defaults={"address": "تهران، خیابان آزادی، پلاک ۱۰"},
+            defaults={
+                "address": "تهران، خیابان آزادی، پلاک ۱۰",
+                "postal_code": "1234567890",
+            },
         )
         school2, _ = School.objects.get_or_create(
             name="دبیرستان علامه حلی",
-            defaults={"address": "تهران، خیابان ولیعصر، بالاتر از ونک"},
+            defaults={
+                "address": "تهران، خیابان ولیعصر، بالاتر از ونک",
+                "postal_code": "0987654321",
+            },
         )
 
         term_summer, _ = AcademicTerm.objects.get_or_create(
