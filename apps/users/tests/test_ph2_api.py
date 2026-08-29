@@ -117,3 +117,30 @@ class Phase2APITest(APITestCase):
         self.client.force_authenticate(user=self.u_teacher2)
         res2 = self.client.get("/api/users/classes/")
         self.assertEqual(len(res2.data), 0)
+
+
+    def test_duplicate_school_postal_code(self):
+        self.client.force_authenticate(user=self.edu_officer)
+        self.client.post(
+            "/api/users/schools/",
+            {"name": "مدرسه ۱", "address": "آدرس ۱", "postal_code": "1234567890"},
+        )
+
+        response = self.client.post(
+            "/api/users/schools/",
+            {"name": "مدرسه ۲", "address": "آدرس ۲", "postal_code": "1234567890"},
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_assignment_date_outside_term_range(self):
+        self.client.force_authenticate(user=self.edu_officer)
+        response = self.client.post(
+            "/api/users/assignments",
+            {
+                "teacher": self.techer_profile.id,
+                "assigned_class": self.class_obj.id,
+                "start_date": "2026-01-01",
+                "end_date": "2026-07-01",
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
