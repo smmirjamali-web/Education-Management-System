@@ -55,9 +55,14 @@ class Teacher(SoftDeleteModel):
 
 
 class School(SoftDeleteModel):
-    name = models.CharField(max_length=100)
-    address = models.TextField(blank=True, null=True)
+    name = models.CharField(max_length=100, verbose_name="نام مدرسه")
+    address = models.TextField(verbose_name= "آدرس")
+    postal_code = models.CharField(max_length=10, unique=True,verbose_name="کد پستی", help_text="کد پستی 10 رقمی و یکتا")
 
+    class Meta:
+        verbose_name = "مدرسه"
+        verbose_name_plural = "مدرسه ها"
+        
     def __str__(self):
         return self.name
 
