@@ -13,6 +13,7 @@ router.register(r"classes", views.ClassViewSet, basename="class")
 router.register(
     r"assignments", views.TeacherClassAssignmentViewSet, basename="assignment"
 )
+router.register(r"teachers", views.TeacherViewSet, basename="teacher")
 
 urlpatterns = [
     path("login/", views.CustomTokenObtainPairView.as_view(), name="login"),
