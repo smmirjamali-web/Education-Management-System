@@ -67,22 +67,36 @@ class SchoolSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("کد پستی باید دقیقا یک عدد 10 رقمی باشد.")
         return value
 
+
 class AcademicTermSerializer(serializers.ModelSerializer):
     class Meta:
         model = AcademicTerm
         fields = ["id", "title", "term_type", "start_date", "end_date"]
 
     def validate(self, attrs):
-        start = attrs.get("start_date") or (
+        start_date = attrs.get("start_date") or (
             self.instance.start_date if self.instance else None
         )
-        end = attrs.get("end_date") or (
+        end_date = attrs.get("end_date") or (
             self.instance.end_date if self.instance else None
         )
-        if start and end and end < start:
+
+        if start_date and end_date and end_date < start_date:
             raise serializers.ValidationError(
-                {"end_date": "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."}
+                {"end_date": "تاریخ پایان ترم نمی‌تواند قبل از تاریخ شروع باشد."}
             )
+
+        overlapping_terms = AcademicTerm.objects.filter(
+            start_date__lte=end_date, end_date__gte=start_date
+        )
+        if self.instance:
+            overlapping_terms = overlapping_terms.exclude(pk=self.instance.pk)
+
+        if overlapping_terms.exists():
+            raise serializers.ValidationError(
+                "بازه زمانی این ترم با ترم دیگری هم‌پوشانی دارد."
+            )
+
         return attrs
 
 
@@ -195,3 +209,18 @@ class TeacherClassAssignmentSerializer(serializers.ModelSerializer):
                 )
 
         return attrs
+
+
+class TeacherListSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    username = serializers.ReadOnlyField(source="user.username")
+    email = serializers.ReadOnlyField(source="user.email")
+
+    class Meta:
+        model = Teacher
+        fields = ["id", "username", "full_name", "email", "phone", "emergency_phone"]
+
+    def get_full_name(self, obj):
+        if obj.user:
+            return obj.user.get_full_name() or obj.user.username
+        return ""
