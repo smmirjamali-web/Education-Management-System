@@ -2,48 +2,47 @@ from rest_framework import permissions
 
 
 class IsEducationOfficer(permissions.BasePermission):
-    """
-    Custom permission to only allow education officers to access certain views.
-    """
-
     def has_permission(self, request, view):
         if not (request.user and request.user.is_authenticated):
             return False
-
-        if request.user.is_superuser:
+        if getattr(request.user, "is_superuser", False) or getattr(request.user, "is_staff", False):
             return True
+        role = getattr(request.user, "role", "")
+        if hasattr(role, "value"):
+            role = role.value
+        role_str = str(role).strip().lower()
+        return role_str in ["education_officer", "educationofficer"]
 
-        role = str(getattr(request.user, "role", "")).strip().lower()
-        return role == "education_officer"
+    def has_object_permission(self, request, view, obj):
+        return self.has_permission(request, view)
 
 
 class IsTeacher(permissions.BasePermission):
-    """
-    Custom permission to only allow teachers to access certain views.
-    """
-
     def has_permission(self, request, view):
         if not (request.user and request.user.is_authenticated):
             return False
-
-        if request.user.is_superuser:
+        if getattr(request.user, "is_superuser", False) or getattr(request.user, "is_staff", False):
             return True
+        role = getattr(request.user, "role", "")
+        if hasattr(role, "value"):
+            role = role.value
+        return str(role).strip().lower() == "teacher"
 
-        role = str(getattr(request.user, "role", "")).strip().lower()
-        return role == "teacher"
+    def has_object_permission(self, request, view, obj):
+        return self.has_permission(request, view)
 
 
 class IsTeacherOrEducationOfficer(permissions.BasePermission):
-    """
-    Custom permission to allow teachers and education officers to access certain views.
-    """
-
     def has_permission(self, request, view):
         if not (request.user and request.user.is_authenticated):
             return False
-
-        if request.user.is_superuser:
+        if getattr(request.user, "is_superuser", False) or getattr(request.user, "is_staff", False):
             return True
+        role = getattr(request.user, "role", "")
+        if hasattr(role, "value"):
+            role = role.value
+        role_str = str(role).strip().lower()
+        return role_str in ["teacher", "education_officer", "educationofficer"]
 
-        role = str(getattr(request.user, "role", "")).strip().lower()
-        return role in ["teacher", "education_officer"]
+    def has_object_permission(self, request, view, obj):
+        return self.has_permission(request, view)
