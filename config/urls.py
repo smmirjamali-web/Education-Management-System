@@ -38,4 +38,5 @@ urlpatterns = [
         SpectacularRedocView.as_view(url_name="schema"),
         name="redoc",
     ),
+    path("api/reports/", include("apps.reports.urls")),
 ]
