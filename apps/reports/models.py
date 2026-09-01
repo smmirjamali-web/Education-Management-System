@@ -1,9 +1,6 @@
 from datetime import timedelta
-
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-
 from apps.users.models import Class, CustomUser
 
 
@@ -56,11 +53,10 @@ class SessionReport(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def clean(self):
-        # Ensure that the report is not submitted after 48 hours of the session
-        if self.status == self.Status.SUBMITTED and not self.submitted_at:
-            now = timezone.now()
+        if self.status == self.Status.SUBMITTED:
+            check_time = self.submitted_at or timezone.now()
             deadline = self.session.held_at + timedelta(hours=48)
-            if now > deadline:
+            if check_time > deadline:
                 self.is_late = True
 
     def save(self, *args, **kwargs):
@@ -69,4 +65,3 @@ class SessionReport(models.Model):
 
     def __str__(self):
         return f"گزارش جلسه {self.session.session_number} - {self.get_status_display()}"
-    
