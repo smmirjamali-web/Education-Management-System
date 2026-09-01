@@ -21,3 +21,52 @@ class ClassSession(models.Model):
 
     def __str__(self):
         return f"{self.assigned_class.title} - جلسه {self.session_number}"
+
+
+class SessionReport(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "پیش‌نویس"
+        SUBMITTED = "SUBMITTED", "ارسال شده"
+        APPROVED = "APPROVED", "تایید شده"
+        REJECTED = "REJECTED", "رد شده"
+
+    session = models.OneToOneField(
+        ClassSession, on_delete=models.CASCADE, related_name="report", verbose_name="جلسه"
+    )
+    topics_covered = models.TextField(verbose_name="سرفصل های تدریس شده")
+    homework_assigned = models.TextField(blank=True, null=True, verbose_name="تکالیف داده شده")
+    absent_students_count = models.PositiveIntegerField(default=0, verbose_name="تعداد دانش آموزان غایب")
+
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.DRAFT, verbose_name="وضعیت گزارش"
+    )
+    is_late = models.BooleanField(default=False, verbose_name="ثبت با تاخیر")
+    rejection_reason = models.TextField(blank=True, null=True, verbose_name="دلیل رد گزارش")
+    submitted_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان ارسال گزارش")
+    reviewed_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان بررسی گزارش")
+    reviewed_by = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="reviewed_reports",
+        verbose_name="بررسی شده توسط",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        # Ensure that the report is not submitted after 48 hours of the session
+        if self.status == self.Status.SUBMITTED and not self.submitted_at:
+            now = timezone.now()
+            deadline = self.session.held_at + timedelta(hours=48)
+            if now > deadline:
+                self.is_late = True
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"گزارش جلسه {self.session.session_number} - {self.get_status_display()}"
+    
