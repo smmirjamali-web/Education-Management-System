@@ -7,10 +7,15 @@ class IsEducationOfficer(permissions.BasePermission):
     """
 
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated 
-            and str(getattr(request.user, "role", "")).lower() == "education officer"
-            )
+        if not (request.user and request.user.is_authenticated):
+            return False
+
+        if request.user.is_superuser:
+            return True
+
+        role = str(getattr(request.user, "role", "")).strip().lower()
+        return role == "education_officer"
+
 
 class IsTeacher(permissions.BasePermission):
     """
@@ -18,10 +23,15 @@ class IsTeacher(permissions.BasePermission):
     """
 
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated 
-            and str(getattr(request.user, "role", "")).lower() == "teacher"
-            )
+        if not (request.user and request.user.is_authenticated):
+            return False
+
+        if request.user.is_superuser:
+            return True
+
+        role = str(getattr(request.user, "role", "")).strip().lower()
+        return role == "teacher"
+
 
 class IsTeacherOrEducationOfficer(permissions.BasePermission):
     """
@@ -29,8 +39,11 @@ class IsTeacherOrEducationOfficer(permissions.BasePermission):
     """
 
     def has_permission(self, request, view):
-        if not request.user.is_authenticated:
+        if not (request.user and request.user.is_authenticated):
             return False
-        role = str(getattr(request.user, "role", "")).lower()
-        return role in ["teacher", "education officer"] or request.user.is_superuser
-    
+
+        if request.user.is_superuser:
+            return True
+
+        role = str(getattr(request.user, "role", "")).strip().lower()
+        return role in ["teacher", "education_officer"]
