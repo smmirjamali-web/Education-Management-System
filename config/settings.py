@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     # Local apps
     "apps.users.apps.UsersConfig",
-    "apps.reports",
+    "apps.reports.apps.ReportsConfig",
 ]
 
 MIDDLEWARE = [
