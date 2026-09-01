@@ -1,6 +1,8 @@
 from datetime import timedelta
+
 from django.db import models
 from django.utils import timezone
+
 from apps.users.models import Class, CustomUser
 
 
@@ -28,19 +30,35 @@ class SessionReport(models.Model):
         REJECTED = "REJECTED", "رد شده"
 
     session = models.OneToOneField(
-        ClassSession, on_delete=models.CASCADE, related_name="report", verbose_name="جلسه"
+        ClassSession,
+        on_delete=models.CASCADE,
+        related_name="report",
+        verbose_name="جلسه",
     )
     topics_covered = models.TextField(verbose_name="سرفصل های تدریس شده")
-    homework_assigned = models.TextField(blank=True, null=True, verbose_name="تکالیف داده شده")
-    absent_students_count = models.PositiveIntegerField(default=0, verbose_name="تعداد دانش آموزان غایب")
+    homework_assigned = models.TextField(
+        blank=True, null=True, verbose_name="تکالیف داده شده"
+    )
+    absent_students_count = models.PositiveIntegerField(
+        default=0, verbose_name="تعداد دانش آموزان غایب"
+    )
 
     status = models.CharField(
-        max_length=20, choices=Status.choices, default=Status.DRAFT, verbose_name="وضعیت گزارش"
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        verbose_name="وضعیت گزارش",
     )
     is_late = models.BooleanField(default=False, verbose_name="ثبت با تاخیر")
-    rejection_reason = models.TextField(blank=True, null=True, verbose_name="دلیل رد گزارش")
-    submitted_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان ارسال گزارش")
-    reviewed_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان بررسی گزارش")
+    rejection_reason = models.TextField(
+        blank=True, null=True, verbose_name="دلیل رد گزارش"
+    )
+    submitted_at = models.DateTimeField(
+        blank=True, null=True, verbose_name="زمان ارسال گزارش"
+    )
+    reviewed_at = models.DateTimeField(
+        blank=True, null=True, verbose_name="زمان بررسی گزارش"
+    )
     reviewed_by = models.ForeignKey(
         CustomUser,
         on_delete=models.SET_NULL,

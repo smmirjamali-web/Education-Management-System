@@ -1,4 +1,5 @@
 from datetime import timedelta
+
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
@@ -40,7 +41,9 @@ class SessionReportViewSet(viewsets.ModelViewSet):
 
         role = str(getattr(user, "role", "")).strip().lower()
 
-        if role in ["education_officer", "educationofficer"] or getattr(user, "is_superuser", False):
+        if role in ["education_officer", "educationofficer"] or getattr(
+            user, "is_superuser", False
+        ):
             return SessionReport.objects.all().order_by("-created_at")
 
         if role == "teacher":

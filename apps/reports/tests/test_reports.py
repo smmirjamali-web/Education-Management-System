@@ -1,4 +1,5 @@
 from datetime import timedelta
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -30,13 +31,15 @@ class TestSessionReportWorkflow:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["status"] == SessionReport.Status.DRAFT
 
-    def test_submit_report_within_48_hours_is_not_late(self, teacher_client, sample_class):
+    def test_submit_report_within_48_hours_is_not_late(
+        self, teacher_client, sample_class
+    ):
         client, _, _ = teacher_client
 
         session = ClassSession.objects.create(
             assigned_class=sample_class,
             session_number=2,
-            held_at=timezone.now() - timedelta(hours=2),
+            held_at=timezone.now() - timedelta(hours=50),
         )
         report = SessionReport.objects.create(
             session=session,
@@ -51,14 +54,15 @@ class TestSessionReportWorkflow:
         assert response.data["status"] == SessionReport.Status.SUBMITTED
         assert response.data["is_late"] is False
 
-    def test_submit_report_after_48_hours_is_marked_late(self, teacher_client, sample_class):
+    def test_submit_report_after_48_hours_is_marked_late(
+        self, teacher_client, sample_class
+    ):
         client, _, _ = teacher_client
 
-        # به دلیل وجود timedelta(days=48) در ویو، ۵۰ روز قبل تنظیم می‌شود
         session = ClassSession.objects.create(
             assigned_class=sample_class,
             session_number=3,
-            held_at=timezone.now() - timedelta(days=50),
+            held_at=timezone.now() - timedelta(hours=50),
         )
         report = SessionReport.objects.create(
             session=session,

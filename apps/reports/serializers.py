@@ -1,6 +1,8 @@
-from rest_framework import serializers
-from django.utils import timezone
 from datetime import timedelta
+
+from django.utils import timezone
+from rest_framework import serializers
+
 from .models import ClassSession, SessionReport
 
 
@@ -37,11 +39,11 @@ class SessionReportSerializer(serializers.ModelSerializer):
             "is_late",
             "rejection_reason",
             "submitted_at",
-            "reviewed_at", 
-            "reviewed_by", 
-            "created_at", 
+            "reviewed_at",
+            "reviewed_by",
+            "created_at",
             "updated_at",
-            ]
+        ]
 
     def validate(self, value):
         """
@@ -50,5 +52,3 @@ class SessionReportSerializer(serializers.ModelSerializer):
         if hasattr(value, "report") and self.instance is None:
             raise serializers.ValidationError("برای این جلسه قبلا گزارش ثبت شدذه است.")
         return value
-
-    
