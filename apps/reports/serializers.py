@@ -1,6 +1,3 @@
-from datetime import timedelta
-
-from django.utils import timezone
 from rest_framework import serializers
 
 from .models import ClassSession, SessionReport
@@ -44,11 +41,3 @@ class SessionReportSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-
-    def validate(self, value):
-        """
-        Ensure that the report is not submitted after 48 hours of the session.
-        """
-        if hasattr(value, "report") and self.instance is None:
-            raise serializers.ValidationError("برای این جلسه قبلا گزارش ثبت شدذه است.")
-        return value
