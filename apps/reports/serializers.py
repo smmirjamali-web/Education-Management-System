@@ -21,6 +21,7 @@ class SessionReportSerializer(serializers.ModelSerializer):
             "session_details",
             "topics_covered",
             "homework_assigned",
+            "present_students_count",
             "absent_students_count",
             "status",
             "is_late",
