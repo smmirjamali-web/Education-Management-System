@@ -75,7 +75,7 @@ class SessionReport(models.Model):
             check_time = self.submitted_at or timezone.now()
             deadline = self.session.held_at + timedelta(hours=48)
             if check_time > deadline:
-                self.is_late = True
+                self.is_late = check_time > deadline
 
     def save(self, *args, **kwargs):
         self.full_clean()
