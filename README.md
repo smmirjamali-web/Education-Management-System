@@ -9,7 +9,38 @@ A Django REST Framework backend for managing schools, academic terms, classes, t
 - School Management
 - Academic Term Management
 - Class Management
+- Teacher Class Assignment with Overlap Prevention
 - Teacher Session Reports
+
+## Phase 1 – Foundation & User Management
+
+Phase 1 has been completed.
+
+Implemented features:
+
+- Authentication & Authorization
+- Role-Based Access Control
+- Teacher, Education Officer, and Finance Officer roles
+- User management
+- Soft deletion
+- JWT authentication
+
+## Phase 2 – School Management
+
+Phase 2 has been completed.
+
+Implemented features:
+
+- School management
+- Academic term management
+- Regular and summer academic terms
+- Class management
+- Session duration validation
+- Teacher class assignments
+- Teacher assignment overlap prevention
+- Teacher access restricted to assigned classes
+- Filtering and search support
+- Detailed teacher information in class responses
 
 ## Phase 3 – Session Reporting
 
@@ -65,91 +96,75 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
-```
-
-## Database Configuration
+Database Configuration
 
 The project uses PostgreSQL.
 
-Create a `.env` file and configure:
+Create a .env file and configure:
 
-```env
 DB_ENGINE=django.db.backends.postgresql
 DB_NAME=education_management
 DB_USER=postgres
 DB_PASSWORD=your_postgres_password
 DB_HOST=localhost
 DB_PORT=5432
-```
 
 Make sure PostgreSQL is running and the configured database and user exist.
 
-## Migrations
-
-```bash
+Migrations
 python manage.py migrate
-```
-
-## User Setup and Sample Data
+User Setup and Sample Data
 
 This project does not support public sign-up. Users are created by the system administrator.
 
 Create a user with a selected role:
 
-```bash
 python manage.py create_user \
   --username=teacher1 \
   --password=<password> \
   --role=teacher \
   --phone=09121234567 \
   --emergency-phone=09121230001
-```
 
 Available roles:
 
-- Teacher
-- Education Officer
-- Finance Officer
+Teacher
+Education Officer
+Finance Officer
 
 Load sample data:
 
-```bash
 python manage.py seed_data
-```
-
-## Run
-
-```bash
+Run
 python manage.py runserver
-```
+API Documentation
 
-## Tests
+After starting the development server, interactive API documentation is available at:
+
+Swagger: /api/docs/swagger/
+ReDoc: /api/docs/redoc/
+Tests
 
 Run the complete test suite:
 
-```bash
 python manage.py test
-```
 
 The Phase 3 test suite covers:
 
-- Role-based access control
-- Class session permissions
-- Report creation
-- Teacher-class ownership
-- 48-hour submission rule
-- Late report detection
-- Report approval
-- Report rejection
-- Required rejection reason
-- Report resubmission
-- Teacher and Education Officer permissions
-
-## Limitations
-
-- Payroll and salary calculation are not implemented yet and are planned for Phase 4.
-- Optional Phase 3 features such as monthly summaries, bulk approval, and status history are not implemented.
-
-## License
+Role-based access control
+Class session permissions
+Report creation
+Teacher-class ownership
+48-hour submission rule
+Late report detection
+Report approval
+Report rejection
+Required rejection reason
+Report resubmission
+Teacher and Education Officer permissions
+Limitations
+Payroll and salary calculation are not implemented yet and are planned for Phase 4.
+Optional Phase 3 features such as monthly summaries, bulk approval, and status history are not implemented.
+License
 
 This project is developed as the final project of the Python Django Bootcamp.

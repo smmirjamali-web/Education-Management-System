@@ -1,3 +1,6 @@
+from datetime import date
+
+from django.db.models import Q
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -57,42 +60,50 @@ class UserSerializer(serializers.ModelSerializer):
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
         model = School
-        fields = ["id", "name", "address"]
+        fields = ["id", "name", "address", "postal_code"]
+
+    def validate_postal_code(self, value):
+        if not value.isdigit() or len(value) != 10:
+            raise serializers.ValidationError("کد پستی باید دقیقا یک عدد 10 رقمی باشد.")
+        return value
 
 
 class AcademicTermSerializer(serializers.ModelSerializer):
-    term_type_display = serializers.CharField(
-        source="get_term_type_display", read_only=True
-    )
-
     class Meta:
         model = AcademicTerm
-        fields = [
-            "id",
-            "title",
-            "term_type",
-            "term_type_display",
-            "start_date",
-            "end_date",
-        ]
+        fields = ["id", "title", "term_type", "start_date", "end_date"]
 
     def validate(self, attrs):
-        start_date = attrs.get("start_date") or getattr(
-            self.instance, "start_date", None
+        start_date = attrs.get("start_date") or (
+            self.instance.start_date if self.instance else None
         )
-        end_date = attrs.get("end_date") or getattr(self.instance, "end_date", None)
+        end_date = attrs.get("end_date") or (
+            self.instance.end_date if self.instance else None
+        )
+
         if start_date and end_date and end_date < start_date:
             raise serializers.ValidationError(
                 {"end_date": "تاریخ پایان ترم نمی‌تواند قبل از تاریخ شروع باشد."}
             )
+
+        overlapping_terms = AcademicTerm.objects.filter(
+            start_date__lte=end_date, end_date__gte=start_date
+        )
+        if self.instance:
+            overlapping_terms = overlapping_terms.exclude(pk=self.instance.pk)
+
+        if overlapping_terms.exists():
+            raise serializers.ValidationError(
+                "بازه زمانی این ترم با ترم دیگری هم‌پوشانی دارد."
+            )
+
         return attrs
 
 
 class ClassSerializer(serializers.ModelSerializer):
-    school_name = serializers.CharField(source="school.name", read_only=True)
-    academic_term_title = serializers.CharField(
-        source="academic_term.title", read_only=True
-    )
+    school_name = serializers.ReadOnlyField(source="school.name")
+    term_title = serializers.ReadOnlyField(source="academic_term.title")
+    current_teacher = serializers.SerializerMethodField()
 
     class Meta:
         model = Class
@@ -102,16 +113,38 @@ class ClassSerializer(serializers.ModelSerializer):
             "school",
             "school_name",
             "academic_term",
-            "academic_term_title",
+            "term_title",
             "session_duration",
+            "current_teacher",
         ]
+
+    def get_current_teacher(self, obj):
+        today = date.today()
+        assignment = (
+            obj.assignments.filter(start_date__lte=today)
+            .filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
+            .first()
+        )
+
+        if assignment and assignment.teacher:
+            user = assignment.teacher.user
+            return {
+                "id": assignment.teacher.id,
+                "name": user.get_full_name() or user.username,
+                "phone": assignment.teacher.phone,
+            }
+        return None
+
+    def validate_session_duration(self, value):
+        if value not in [60, 90, 120]:
+            raise serializers.ValidationError(
+                "مدت زمان جلسه فقط می‌تواند ۶۰، ۹۰ یا ۱۲۰ دقیقه باشد."
+            )
+        return value
 
 
 class TeacherClassAssignmentSerializer(serializers.ModelSerializer):
-    teacher_name = serializers.CharField(
-        source="teacher.user.get_full_name", read_only=True
-    )
-    class_title = serializers.CharField(source="assigned_class.title", read_only=True)
+    teacher_name = serializers.SerializerMethodField()
 
     class Meta:
         model = TeacherClassAssignment
@@ -120,18 +153,74 @@ class TeacherClassAssignmentSerializer(serializers.ModelSerializer):
             "teacher",
             "teacher_name",
             "assigned_class",
-            "class_title",
             "start_date",
             "end_date",
         ]
 
+    def get_teacher_name(self, obj):
+        if obj.teacher and obj.teacher.user:
+            return obj.teacher.user.get_full_name() or obj.teacher.user.username
+        return ""
+
     def validate(self, attrs):
-        start_date = attrs.get("start_date") or getattr(
-            self.instance, "start_date", None
+        assigned_class = attrs.get("assigned_class") or (
+            self.instance.assigned_class if self.instance else None
         )
-        end_date = attrs.get("end_date") or getattr(self.instance, "end_date", None)
+        start_date = attrs.get("start_date") or (
+            self.instance.start_date if self.instance else None
+        )
+        end_date = attrs.get("end_date") or (
+            self.instance.end_date if self.instance else None
+        )
+
         if start_date and end_date and end_date < start_date:
             raise serializers.ValidationError(
-                {"end_date": "تاریخ پایان همکاری نمی‌تواند قبل از تاریخ شروع باشد."}
+                {"end_date": "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."}
             )
+
+        if assigned_class and assigned_class.academic_term:
+            term = assigned_class.academic_term
+            if start_date < term.start_date:
+                raise serializers.ValidationError(
+                    {
+                        "start_date": f"تاریخ شروع انتساب نمی‌تواند قبل از تاریخ شروع ترم ({term.start_date}) باشد."
+                    }
+                )
+            if end_date and term.end_date and end_date > term.end_date:
+                raise serializers.ValidationError(
+                    {
+                        "end_date": f"تاریخ پایان انتساب نمی‌تواند بعد از تاریخ پایان ترم ({term.end_date}) باشد."
+                    }
+                )
+
+        assignments = TeacherClassAssignment.objects.filter(
+            assigned_class=assigned_class
+        )
+        if self.instance:
+            assignments = assignments.exclude(pk=self.instance.pk)
+
+        for assign in assignments:
+            assign_end = assign.end_date or date.max
+            current_end = end_date or date.max
+
+            if start_date <= assign_end and assign.start_date <= current_end:
+                raise serializers.ValidationError(
+                    "بازه زمانی این انتساب با انتساب دیگری برای این کلاس هم‌پوشانی دارد."
+                )
+
         return attrs
+
+
+class TeacherListSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    username = serializers.ReadOnlyField(source="user.username")
+    email = serializers.ReadOnlyField(source="user.email")
+
+    class Meta:
+        model = Teacher
+        fields = ["id", "username", "full_name", "email", "phone", "emergency_phone"]
+
+    def get_full_name(self, obj):
+        if obj.user:
+            return obj.user.get_full_name() or obj.user.username
+        return ""
