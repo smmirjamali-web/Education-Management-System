@@ -1,40 +1,90 @@
 # Education Management System
 
-A Django REST Framework backend for managing schools, academic terms, classes, teacher reports, and salary calculations.
+A Django REST Framework backend for managing schools, academic terms, classes, teachers, and teacher session reports.
 
 ## Features
 
-- Authentication & Authorization (Phase 1)
-- Role-Based Access Control - Teacher, Education Officer, Finance Officer (Phase 1)
-- School Management (Phase 2)
-- Academic Term Management - Regular & Summer (Phase 2)
-- Class Management - 60, 90, 120 minutes limit (Phase 2)
-- Teacher Class Assignment with Overlap Prevention (Phase 2)
+- Authentication & Authorization
+- Role-Based Access Control
+- School Management
+- Academic Term Management
+- Class Management
+- Teacher Class Assignment with Overlap Prevention
 - Teacher Session Reports
-- Teacher Salary Calculation
+
+## Phase 1 – Foundation & User Management
+
+Phase 1 has been completed.
+
+Implemented features:
+
+- Authentication & Authorization
+- Role-Based Access Control
+- Teacher, Education Officer, and Finance Officer roles
+- User management
+- Soft deletion
+- JWT authentication
+
+## Phase 2 – School Management
+
+Phase 2 has been completed.
+
+Implemented features:
+
+- School management
+- Academic term management
+- Regular and summer academic terms
+- Class management
+- Session duration validation
+- Teacher class assignments
+- Teacher assignment overlap prevention
+- Teacher access restricted to assigned classes
+- Filtering and search support
+- Detailed teacher information in class responses
+
+## Phase 3 – Session Reporting
+
+Phase 3 has been completed.
+
+Implemented features:
+
+- Class session management
+- Teacher session reports
+- Teacher can create reports only for their assigned classes
+- 48-hour report submission deadline
+- Automatic late-report detection
+- Report lifecycle:
+  - Draft
+  - Submitted
+  - Approved
+  - Rejected
+- Education Officer can approve or reject submitted reports
+- Rejection requires a reason
+- Rejected reports can be edited and resubmitted by the teacher
+- Report filtering by:
+  - School
+  - Class
+  - Teacher
+  - Date range
+  - Status
+  - Late status
 
 ## Tech Stack
 
 - Python
 - Django
 - Django REST Framework
-- PostgreSQL / SQLite
-- drf-spectacular (Swagger)
+- PostgreSQL
 - django-filter
+- SimpleJWT
+- drf-spectacular
 
 ## Project Status
 
-✅ Phase 1 - Completed  
-✅ Phase 2 - Completed  
-🚧 Phase 3 - In Progress  
-🚧 Phase 4 - Pending  
-
-### Phase 2 Summary (What was built this week)
-- Created School, AcademicTerm, Class, and TeacherClassAssignment models & APIs.
-- Implemented logic to prevent overlapping teacher assignments for a single class.
-- Restricted class visibility so teachers can only view their own assigned classes.
-- Added session duration validation (only 60, 90, or 120 minutes allowed).
-- Added filter/search support for classes and detailed teacher profiles in class responses.
+- ✅ Phase 1 – Completed
+- ✅ Phase 2 – Completed
+- ✅ Phase 3 – Completed
+- 🚧 Phase 4 – Not started
 
 ## Installation
 
@@ -43,60 +93,78 @@ git clone <repository-url>
 cd Education-Management-System
 
 python -m venv .venv
-
 source .venv/bin/activate
 
 pip install -r requirements.txt
-Run
-Bash
-python manage.py migrate
-python manage.py runserver
-User setup and sample data
-This project does not support public sign-up. All users are created by the system administrator.
+Database Configuration
 
-Create a new user with a selected role:
+The project uses PostgreSQL.
 
-Bash
-python manage.py create_user --username=teacher1 --password=<password> --role=teacher --phone=09121234567 --emergency_phone=09121230001
-Create default sample data for initial evaluation (Schools, Terms, Classes, Users):
+Create a .env file and configure:
 
-Bash
-python manage.py seed_data
-Database: PostgreSQL (psql)
-
-To use PostgreSQL locally, set these environment variables in your .env (example):
-
-Code snippet
 DB_ENGINE=django.db.backends.postgresql
 DB_NAME=education_management
 DB_USER=postgres
 DB_PASSWORD=your_postgres_password
 DB_HOST=localhost
 DB_PORT=5432
-Make sure a PostgreSQL server is running and the database/user exist (or create them). Then run:
 
-Bash
+Make sure PostgreSQL is running and the configured database and user exist.
+
+Migrations
 python manage.py migrate
+User Setup and Sample Data
+
+This project does not support public sign-up. Users are created by the system administrator.
+
+Create a user with a selected role:
+
+python manage.py create_user \
+  --username=teacher1 \
+  --password=<password> \
+  --role=teacher \
+  --phone=09121234567 \
+  --emergency-phone=09121230001
+
+Available roles:
+
+Teacher
+Education Officer
+Finance Officer
+
+Load sample data:
+
 python manage.py seed_data
+Run
 python manage.py runserver
-If you prefer SQLite for quick local testing, keep DB_ENGINE=django.db.backends.sqlite3 and DB_NAME=db.sqlite3 in .env.
+API Documentation
 
-Swagger API Documentation
-Interactive API Documentation is available at:
+After starting the development server, interactive API documentation is available at:
 
-Plaintext
-[http://127.0.0.1:8000/api/docs/swagger/](http://127.0.0.1:8000/api/docs/swagger/)
+Swagger: /api/docs/swagger/
+ReDoc: /api/docs/redoc/
 Tests
-Run all unit tests and API boundary tests for Phase 1 and Phase 2:
 
-Bash
+Run the complete test suite:
+
 python manage.py test
-Limitations & Known Shortcuts
-Public sign-up is disabled by design; users are managed strictly via admin or management commands.
 
-Entities utilize soft-deletion to preserve historical integrity.
+The Phase 3 test suite covers:
 
-Teacher assignments strictly enforce non-overlapping date ranges per class.
-
+Role-based access control
+Class session permissions
+Report creation
+Teacher-class ownership
+48-hour submission rule
+Late report detection
+Report approval
+Report rejection
+Required rejection reason
+Report resubmission
+Teacher and Education Officer permissions
+Limitations
+Payroll and salary calculation are not implemented yet and are planned for Phase 4.
+Optional Phase 3 features such as monthly summaries, bulk approval, and status history are not implemented.
 License
+
 This project is developed as the final project of the Python Django Bootcamp.

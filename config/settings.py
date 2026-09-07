@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "django_filters",
     # Local apps
     "apps.users.apps.UsersConfig",
+    "apps.reports.apps.ReportsConfig",
 ]
 
 MIDDLEWARE = [

@@ -56,7 +56,7 @@ class Phase2APITest(APITestCase):
                 "title": "کلاس تست",
                 "school": self.school.id,
                 "academic_term": self.term.id,
-                "session_duration": 45,  
+                "session_duration": 45,
             },
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -134,13 +134,15 @@ class Phase2APITest(APITestCase):
 
     def test_assignment_date_outside_term_range(self):
         self.client.force_authenticate(user=self.edu_officer)
+
         response = self.client.post(
-            "/api/users/assignments",
+            "/api/users/assignments/",
             {
-                "teacher": self.techer_profile.id,
-                "assigned_class": self.class_obj.id,
+                "teacher": self.teacher1.id,
+                "assigned_class": self.sample_class.id,
                 "start_date": "2026-01-01",
                 "end_date": "2026-07-01",
             },
         )
+
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

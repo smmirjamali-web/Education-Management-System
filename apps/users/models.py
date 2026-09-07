@@ -62,7 +62,7 @@ class School(SoftDeleteModel):
     class Meta:
         verbose_name = "مدرسه"
         verbose_name_plural = "مدرسه ها"
-        
+
     def __str__(self):
         return self.name
 
