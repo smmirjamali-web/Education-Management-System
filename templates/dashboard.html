@@ -1,0 +1,687 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سامانه مدیریت آموزشی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800" x-data="appData()" x-init="init()" x-cloak>
+
+    <!-- Toast Notification -->
+    <div x-show="toast.show" x-transition
+         :class="toast.type === 'error' ? 'bg-red-600' : 'bg-emerald-600'"
+         class="fixed top-4 left-1/2 -translate-x-1/2 z-50 text-white px-5 py-3 rounded-xl shadow-lg text-sm">
+        <span x-text="toast.message"></span>
+    </div>
+
+    <!-- Login View -->
+    <div x-show="!isLoggedIn" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 px-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="text-3xl mb-2">🎓</div>
+                <h1 class="text-xl font-bold text-slate-800">سامانه مدیریت آموزشی</h1>
+                <p class="text-xs text-slate-500 mt-1">گزارش جلسات و حقوق مربیان</p>
+            </div>
+            <form @submit.prevent="login" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1.5">نام کاربری</label>
+                    <input type="text" x-model="username" class="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1.5">رمز عبور</label>
+                    <input type="password" x-model="password" class="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                </div>
+                <p x-show="loginError" x-text="loginError" class="text-red-500 text-xs text-center"></p>
+                <button type="submit" :disabled="loading"
+                        class="w-full bg-blue-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition">
+                    <span x-text="loading ? 'در حال ورود...' : 'ورود به سیستم'"></span>
+                </button>
+            </form>
+            <p class="text-[10px] text-slate-400 text-center mt-6">کاربران نمونه: teacher_sample / education_officer / finance_officer — رمز: pass1234</p>
+        </div>
+    </div>
+
+    <!-- App Shell -->
+    <div x-show="isLoggedIn" class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+            <div class="p-5 border-b border-slate-800">
+                <p class="font-bold text-white text-base">پورتال آموزشی</p>
+                <p class="text-[11px] text-slate-400 mt-0.5" x-text="roleLabel(userProfile.role)"></p>
+            </div>
+            <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+                <template x-for="item in navItems()" :key="item.id">
+                    <button @click="switchTab(item.id)"
+                            :class="currentTab === item.id ? 'bg-blue-600 text-white' : 'hover:bg-slate-800 text-slate-300'"
+                            class="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm transition text-right">
+                        <span x-text="item.icon"></span>
+                        <span x-text="item.label"></span>
+                    </button>
+                </template>
+            </nav>
+            <div class="p-4 border-t border-slate-800">
+                <p class="text-sm font-medium text-white" x-text="userProfile.full_name || userProfile.username"></p>
+                <p class="text-[11px] text-blue-400" x-text="roleLabel(userProfile.role)"></p>
+                <button @click="logout()" class="text-red-400 text-xs mt-2 hover:underline">خروج از حساب</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 shrink-0">
+                <h2 class="font-bold text-slate-700" x-text="tabTitle()"></h2>
+                <span x-show="loading" class="text-xs text-blue-600 animate-pulse">در حال بارگذاری اطلاعات...</span>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-6">
+
+                <!-- ========== DASHBOARD ========== -->
+                <div x-show="currentTab === 'dashboard'" class="space-y-6">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <template x-for="stat in dashboardStats()" :key="stat.label">
+                            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                                <p class="text-xs text-slate-500" x-text="stat.label"></p>
+                                <p class="text-2xl font-bold text-slate-800 mt-1" x-text="stat.value"></p>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-2">راهنمای سامانه</h3>
+                        <p class="text-sm text-slate-500 leading-relaxed" x-show="userProfile.role === 'education_officer'">
+                            از منوی کناری می‌توانید مدارس، ترم‌ها، کلاس‌ها، اختصاص مربیان و جلسات را مدیریت کرده و گزارش‌های ارسالی مربیان را بررسی، تایید یا رد نمایید.
+                        </p>
+                        <p class="text-sm text-slate-500 leading-relaxed" x-show="userProfile.role === 'teacher'">
+                            در این بخش به کلاس‌های خود دسترسی دارید، می‌توانید گزارش جلسات را به‌صورت پیش‌نویس ثبت و ارسال کنید و وضعیت حقوق و خلاصه فعالیت‌های ماهانه خود را ببینید.
+                        </p>
+                        <p class="text-sm text-slate-500 leading-relaxed" x-show="userProfile.role === 'finance_officer'">
+                            مختص تعریف نرخ حق‌التدریس مربیان بر اساس ترم‌ها، محاسبه حقوق ماهانه بر اساس گزارش‌های تایید شده و ثبت وضعیت پرداخت آن‌هاست.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: SCHOOLS ========== -->
+                <div x-show="currentTab === 'schools'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">ثبت مدرسه جدید</h3>
+                        <form @submit.prevent="submitSchool()" class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">نام مدرسه</label>
+                                <input x-model="schoolForm.name" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">آدرس</label>
+                                <input x-model="schoolForm.address" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">کد پستی (۱۰ رقم)</label>
+                                <input x-model="schoolForm.postal_code" maxlength="10" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700 transition">ثبت مدرسه</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr><th class="p-3 text-right">نام مدرسه</th><th class="p-3 text-right">آدرس</th><th class="p-3 w-20">عملیات</th></tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="s in schools" :key="s.id">
+                                    <tr class="border-t border-slate-100">
+                                        <td class="p-3 font-medium" x-text="s.name"></td>
+                                        <td class="p-3 text-slate-500" x-text="s.address || '—'"></td>
+                                        <td class="p-3"><button @click="deleteSchool(s.id)" class="text-red-500 text-xs hover:underline">حذف</button></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: TERMS ========== -->
+                <div x-show="currentTab === 'terms'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">ثبت ترم تحصیلی جدید</h3>
+                        <form @submit.prevent="submitTerm()" class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">عنوان ترم</label>
+                                <input x-model="termForm.title" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">نوع ترم</label>
+                                <select x-model="termForm.term_type" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none">
+                                    <option value="regular">عادی</option>
+                                    <option value="summer">تابستان (+۱۰٪ ضریب حقوق)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تاریخ شروع</label>
+                                <input type="date" x-model="termForm.start_date" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تاریخ پایان</label>
+                                <input type="date" x-model="termForm.end_date" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700">ثبت ترم</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">عنوان</th><th class="p-3 text-right">نوع</th>
+                                <th class="p-3 text-right">شروع</th><th class="p-3 text-right">پایان</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="t in terms" :key="t.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="t.title"></td>
+                                        <td class="p-3" x-text="t.term_type === 'summer' ? 'تابستان' : 'عادی'"></td>
+                                        <td class="p-3" x-text="t.start_date"></td>
+                                        <td class="p-3" x-text="t.end_date"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: CLASSES ========== -->
+                <div x-show="currentTab === 'classes'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">تعریف کلاس جدید</h3>
+                        <form @submit.prevent="submitClass()" class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">عنوان کلاس</label>
+                                <input x-model="classForm.title" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">مدرسه</label>
+                                <select x-model="classForm.school" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                                    <option value="">انتخاب مدرسه...</option>
+                                    <template x-for="s in schools" :key="s.id">
+                                        <option :value="s.id" x-text="s.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">ترم تحصیلی</label>
+                                <select x-model="classForm.academic_term" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                                    <option value="">انتخاب ترم...</option>
+                                    <template x-for="t in terms" :key="t.id">
+                                        <option :value="t.id" x-text="t.title"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">مدت هر جلسه</label>
+                                <select x-model="classForm.session_duration" class="w-full border p-2.5 rounded-xl mt-1 text-sm">
+                                    <option value="60">۶۰ دقیقه</option>
+                                    <option value="90">۹۰ دقیقه</option>
+                                    <option value="120">۱۲۰ دقیقه</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700">ثبت کلاس</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">کلاس</th><th class="p-3 text-right">مدرسه</th>
+                                <th class="p-3 text-right">ترم</th><th class="p-3 text-right">مدت جلسه</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="c in classes" :key="c.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="c.title"></td>
+                                        <td class="p-3" x-text="c.school_name"></td>
+                                        <td class="p-3" x-text="c.term_title"></td>
+                                        <td class="p-3" x-text="c.session_duration + ' دقیقه'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: ASSIGNMENTS ========== -->
+                <div x-show="currentTab === 'assignments'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-1">اختصاص مربی به کلاس</h3>
+                        <p class="text-xs text-slate-500 mb-4">سیستم به‌طور خودکار بازه‌های زمانی هم‌پوشان را بررسی و کنترل می‌کند.</p>
+                        <form @submit.prevent="submitAssignment()" class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">مربی</label>
+                                <select x-model="assignmentForm.teacher" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                                    <option value="">انتخاب مربی...</option>
+                                    <template x-for="t in teachers" :key="t.id">
+                                        <option :value="t.id" x-text="t.full_name || t.username"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">کلاس</label>
+                                <select x-model="assignmentForm.assigned_class" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                                    <option value="">انتخاب کلاس...</option>
+                                    <template x-for="c in classes" :key="c.id">
+                                        <option :value="c.id" x-text="c.title + ' — ' + c.school_name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تاریخ شروع</label>
+                                <input type="date" x-model="assignmentForm.start_date" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تاریخ پایان (اختیاری)</label>
+                                <input type="date" x-model="assignmentForm.end_date" class="w-full border p-2.5 rounded-xl mt-1 text-sm">
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700">ثبت اختصاص مربی</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">مربی</th><th class="p-3 text-right">کلاس</th>
+                                <th class="p-3 text-right">تاریخ شروع</th><th class="p-3 text-right">تاریخ پایان</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="a in assignments" :key="a.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="a.teacher_name"></td>
+                                        <td class="p-3" x-text="a.class_title"></td>
+                                        <td class="p-3" x-text="a.start_date"></td>
+                                        <td class="p-3" x-text="a.end_date || 'ادامه‌دار'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: SESSIONS ========== -->
+                <div x-show="currentTab === 'sessions'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">ثبت جلسه جدید برای کلاس</h3>
+                        <form @submit.prevent="submitSession()" class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">کلاس</label>
+                                <select x-model="sessionForm.assigned_class" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                                    <option value="">انتخاب کلاس...</option>
+                                    <template x-for="c in classes" :key="c.id">
+                                        <option :value="c.id" x-text="c.title"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">شماره جلسه</label>
+                                <input type="number" min="1" x-model="sessionForm.session_number" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">زمان برگزاری</label>
+                                <input type="datetime-local" x-model="sessionForm.held_at" class="w-full border p-2.5 rounded-xl mt-1 text-sm" required>
+                            </div>
+                            <div class="md:col-span-3">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700">ثبت جلسه</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">کلاس</th><th class="p-3 text-right">شماره جلسه</th><th class="p-3 text-right">زمان برگزاری</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="s in sessions" :key="s.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="classes.find(c=>c.id===s.assigned_class)?.title || s.assigned_class"></td>
+                                        <td class="p-3" x-text="'جلسه ' + s.session_number"></td>
+                                        <td class="p-3" x-text="formatDate(s.held_at)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== EDUCATION OFFICER: REPORTS REVIEW ========== -->
+                <div x-show="currentTab === 'reports'" class="space-y-4">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-wrap gap-3 items-end">
+                        <div>
+                            <label class="text-xs text-slate-500">فیلتر وضعیت</label>
+                            <select x-model="reportFilter.status" @change="fetchReports()" class="border p-2 rounded-xl text-sm mt-1 focus:outline-none">
+                                <option value="">همه وضعیت‌ها</option>
+                                <option value="SUBMITTED">ارسال‌شده</option>
+                                <option value="APPROVED">تایید شده</option>
+                                <option value="REJECTED">رد شده</option>
+                                <option value="DRAFT">پیش‌نویس</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">وضعیت تاخیر</label>
+                            <select x-model="reportFilter.is_late" @change="fetchReports()" class="border p-2 rounded-xl text-sm mt-1 focus:outline-none">
+                                <option value="">همه</option>
+                                <option value="true">با تاخیر (بیش از ۴۸ ساعت)</option>
+                                <option value="false">به‌موقع</option>
+                            </select>
+                        </div>
+                    </div>
+                    <template x-for="r in reports" :key="r.id">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                            <div class="flex flex-wrap justify-between gap-2 mb-3">
+                                <div>
+                                    <span class="font-bold text-sm" x-text="'گزارش جلسه #' + (r.session_details?.session_number || r.id)"></span>
+                                    <span class="text-xs text-slate-500 mr-2" x-text="r.session_details ? 'کلاس: ' + r.session_details.class_title : ''"></span>
+                                </div>
+                                <div class="flex gap-2 items-center">
+                                    <span :class="statusClass(r.status)" class="text-xs px-2.5 py-1 rounded-full font-medium" x-text="statusLabel(r.status)"></span>
+                                    <span x-show="r.is_late" class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-medium">تاخیر ۴۸ ساعته</span>
+                                </div>
+                            </div>
+                            <p class="text-sm text-slate-700 mb-1"><strong>سرفصل‌های تدریس‌شده:</strong> <span x-text="r.topics_covered"></span></p>
+                            <p class="text-xs text-slate-500 mb-3" x-show="r.homework_assigned"><strong>تکالیف:</strong> <span x-text="r.homework_assigned"></span></p>
+                            <p class="text-xs text-slate-500 mb-3"><strong>تعداد غایبین:</strong> <span x-text="r.absent_students_count || 0"></span> نفر</p>
+                            <p class="text-xs text-red-600 mb-3" x-show="r.rejection_reason"><strong>دلیل رد گزارش:</strong> <span x-text="r.rejection_reason"></span></p>
+                            <div class="flex flex-wrap gap-2 pt-2 border-t">
+                                <button x-show="r.status === 'SUBMITTED'" @click="approveReport(r.id)" class="bg-emerald-600 text-white text-xs px-3.5 py-1.5 rounded-lg hover:bg-emerald-700 transition">تایید گزارش</button>
+                                <button x-show="r.status === 'SUBMITTED'" @click="openRejectModal(r.id)" class="bg-red-600 text-white text-xs px-3.5 py-1.5 rounded-lg hover:bg-red-700 transition">رد گزارش</button>
+                                <button @click="loadReportHistory(r.id)" class="border text-xs px-3.5 py-1.5 rounded-lg hover:bg-slate-50 transition">مشاهده تاریخچه</button>
+                            </div>
+                            <!-- History Dropdown inside report -->
+                            <div x-show="selectedReportHistoryId === r.id && reportHistory.length" class="mt-3 pt-3 border-t text-xs text-slate-500 space-y-1">
+                                <p class="font-bold text-slate-600">تاریخچه تغییرات وضعیت:</p>
+                                <template x-for="h in reportHistory" :key="h.id">
+                                    <p class="bg-slate-50 p-2 rounded-lg" x-text="statusLabel(h.from_status) + ' ← ' + statusLabel(h.to_status) + ' | زمان: ' + formatDate(h.changed_at)"></p>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- ========== TEACHER: MY CLASSES ========== -->
+                <div x-show="currentTab === 'my-classes'" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50"><tr>
+                            <th class="p-3 text-right">عنوان کلاس</th><th class="p-3 text-right">مدرسه</th>
+                            <th class="p-3 text-right">ترم تحصیلی</th><th class="p-3 text-right">مدت جلسه</th>
+                        </tr></thead>
+                        <tbody>
+                            <template x-for="c in classes" :key="c.id">
+                                <tr class="border-t">
+                                    <td class="p-3 font-medium" x-text="c.title"></td>
+                                    <td class="p-3" x-text="c.school_name"></td>
+                                    <td class="p-3" x-text="c.term_title"></td>
+                                    <td class="p-3" x-text="c.session_duration + ' دقیقه'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ========== TEACHER: SESSIONS & REPORTS ========== -->
+                <div x-show="currentTab === 'sessions-reports'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">ثبت گزارش جدید جلسه (پیش‌نویس)</h3>
+                        <form @submit.prevent="submitReport()" class="space-y-4">
+                            <div>
+                                <label class="text-xs text-slate-500">انتخاب جلسه (بدون گزارش ثبت شده)</label>
+                                <select x-model="reportForm.session" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                                    <option value="">انتخاب جلسه...</option>
+                                    <template x-for="s in sessions.filter(ss => !sessionHasReport(ss.id))" :key="s.id">
+                                        <option :value="s.id" x-text="'جلسه ' + s.session_number + ' — تاریخ: ' + formatDate(s.held_at)"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">سرفصل‌های تدریس‌شده</label>
+                                <textarea x-model="reportForm.topics_covered" rows="3" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required></textarea>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تکالیف محوله</label>
+                                <textarea x-model="reportForm.homework_assigned" rows="2" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">تعداد غایبین</label>
+                                <input type="number" min="0" x-model="reportForm.absent_students_count" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none">
+                            </div>
+                            <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700 transition">ذخیره به عنوان پیش‌نویس</button>
+                        </form>
+                    </div>
+
+                    <!-- List of teacher reports -->
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-base text-slate-700">گزارش‌های من</h3>
+                        <template x-for="r in reports" :key="r.id">
+                            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-bold text-sm" x-text="'جلسه شماره ' + (r.session_details?.session_number || '?')"></span>
+                                    <span :class="statusClass(r.status)" class="text-xs px-2.5 py-1 rounded-full font-medium" x-text="statusLabel(r.status)"></span>
+                                </div>
+                                <p class="text-sm text-slate-700" x-text="r.topics_covered"></p>
+                                <p class="text-xs text-red-600 mt-2" x-show="r.rejection_reason" x-text="'دلیل رد: ' + r.rejection_reason"></p>
+                                <div class="flex gap-2 mt-4 pt-3 border-t" x-show="r.status === 'DRAFT' || r.status === 'REJECTED'">
+                                    <button @click="openEditReport(r)" class="border text-xs px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">ویرایش</button>
+                                    <button @click="submitReportAction(r.id)" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-blue-700 transition">ارسال نهایی</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Edit modal inline -->
+                    <div x-show="editReportForm.id" class="fixed inset-0 bg-black/40 flex items-center justify-center z-40 p-4">
+                        <div class="bg-white rounded-2xl p-6 w-full max-w-lg shadow-xl">
+                            <h3 class="font-bold mb-4">ویرایش گزارش جلسه</h3>
+                            <label class="text-xs text-slate-500">سرفصل‌ها</label>
+                            <textarea x-model="editReportForm.topics_covered" rows="3" class="w-full border p-2.5 rounded-xl text-sm mb-3 focus:outline-none"></textarea>
+                            <label class="text-xs text-slate-500">تکالیف</label>
+                            <textarea x-model="editReportForm.homework_assigned" rows="2" class="w-full border p-2.5 rounded-xl text-sm mb-3 focus:outline-none"></textarea>
+                            <label class="text-xs text-slate-500">تعداد غایبین</label>
+                            <input type="number" x-model="editReportForm.absent_students_count" class="w-full border p-2.5 rounded-xl text-sm mb-4 focus:outline-none">
+                            <div class="flex gap-2">
+                                <button @click="saveEditReport()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-blue-700 transition">ذخیره تغییرات</button>
+                                <button @click="editReportForm.id = null" class="border px-4 py-2 rounded-xl text-sm hover:bg-slate-50 transition">انصراف</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== TEACHER: MONTHLY SUMMARY ========== -->
+                <div x-show="currentTab === 'monthly-summary'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex gap-4 items-end">
+                        <div>
+                            <label class="text-xs text-slate-500">سال</label>
+                            <input type="number" x-model="summaryFilter.year" class="border p-2.5 rounded-xl text-sm mt-1 w-28 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">ماه (۱ الی ۱۲)</label>
+                            <input type="number" min="1" max="12" x-model="summaryFilter.month" class="border p-2.5 rounded-xl text-sm mt-1 w-20 focus:outline-none">
+                        </div>
+                        <button @click="fetchMonthlySummary()" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-sm hover:bg-blue-700 transition">نمایش خلاصه ماهانه</button>
+                    </div>
+                    <div x-show="monthlySummary" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <template x-for="(val, key) in monthlySummary" :key="key">
+                            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                                <p class="text-xs text-slate-500" x-text="key"></p>
+                                <p class="text-xl font-bold text-slate-800 mt-1" x-text="val"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- ========== TEACHER: MY PAYROLL ========== -->
+                <div x-show="currentTab === 'my-payroll'" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50"><tr>
+                            <th class="p-3 text-right">دوره (سال/ماه)</th>
+                            <th class="p-3 text-right">تعداد جلسات (۶۰/۹۰/۱۲۰ دقیقه)</th>
+                            <th class="p-3 text-right">مبلغ ناخالص</th>
+                            <th class="p-3 text-right">وضعیت پرداخت</th>
+                        </tr></thead>
+                        <tbody>
+                            <template x-for="p in payrolls" :key="p.id">
+                                <tr class="border-t">
+                                    <td class="p-3" x-text="p.year + '/' + p.month"></td>
+                                    <td class="p-3" x-text="p.count_60 + ' / ' + p.count_90 + ' / ' + p.count_120"></td>
+                                    <td class="p-3 font-medium" x-text="formatMoney(p.gross_amount)"></td>
+                                    <td class="p-3">
+                                        <span :class="p.is_paid ? 'text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-medium text-xs' : 'text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full font-medium text-xs'" x-text="p.is_paid ? 'پرداخت شده' : 'در انتظار پرداخت'"></span>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ========== FINANCE: HOURLY RATES ========== -->
+                <div x-show="currentTab === 'hourly-rates'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-1">تعریف نرخ حق‌التدریس</h3>
+                        <p class="text-xs text-slate-500 mb-4">محاسبه بر اساس جلسات پایه ۹۰ دقیقه‌ای با ضریب‌های استاندارد و ضریب ترم تابستان</p>
+                        <form @submit.prevent="submitHourlyRate()" class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-500">مربی</label>
+                                <select x-model="hourlyRateForm.teacher" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                                    <option value="">انتخاب مربی...</option>
+                                    <template x-for="t in teachers" :key="t.id">
+                                        <option :value="t.id" x-text="t.full_name || t.username"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">ترم</label>
+                                <select x-model="hourlyRateForm.academic_term" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                                    <option value="">انتخاب ترم...</option>
+                                    <template x-for="t in terms" :key="t.id">
+                                        <option :value="t.id" x-text="t.title"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">نرخ پایه (تومان)</label>
+                                <input type="number" x-model="hourlyRateForm.hourly_rate" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                            </div>
+                            <div class="md:col-span-3">
+                                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-blue-700 transition">ثبت یا به‌روزرسانی نرخ</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">مربی</th><th class="p-3 text-right">ترم</th><th class="p-3 text-right">نرخ پایه</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="r in hourlyRates" :key="r.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="r.teacher_name"></td>
+                                        <td class="p-3" x-text="r.term_title"></td>
+                                        <td class="p-3" x-text="formatMoney(r.hourly_rate)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== FINANCE: PAYROLL ========== -->
+                <div x-show="currentTab === 'payroll'" class="space-y-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                        <h3 class="font-bold mb-4">محاسبه حقوق ماهانه مربی</h3>
+                        <form @submit.prevent="calculatePayroll()" class="grid md:grid-cols-4 gap-4 items-end">
+                            <div>
+                                <label class="text-xs text-slate-500">مربی</label>
+                                <select x-model="payrollCalcForm.teacher" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none" required>
+                                    <option value="">انتخاب مربی...</option>
+                                    <template x-for="t in teachers" :key="t.id">
+                                        <option :value="t.id" x-text="t.full_name || t.username"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">سال</label>
+                                <input type="number" x-model="payrollCalcForm.year" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">ماه</label>
+                                <input type="number" min="1" max="12" x-model="payrollCalcForm.month" class="w-full border p-2.5 rounded-xl mt-1 text-sm focus:outline-none">
+                            </div>
+                            <button type="submit" class="bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm hover:bg-emerald-700 transition">محاسبه حقوق</button>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex gap-4 items-end">
+                        <div>
+                            <label class="text-xs text-slate-500">فیلتر سال</label>
+                            <input type="number" x-model="payrollFilter.year" class="border p-2.5 rounded-xl text-sm mt-1 w-28 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">فیلتر ماه</label>
+                            <input type="number" min="1" max="12" x-model="payrollFilter.month" class="border p-2.5 rounded-xl text-sm mt-1 w-20 focus:outline-none">
+                        </div>
+                        <button @click="fetchPayrolls()" class="border px-4 py-2.5 rounded-xl text-sm hover:bg-slate-50 transition">اعمال فیلتر</button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50"><tr>
+                                <th class="p-3 text-right">مربی</th><th class="p-3 text-right">دوره</th>
+                                <th class="p-3 text-right">جلسات (۶۰/۹۰/۱۲۰)</th><th class="p-3 text-right">مبلغ کل</th>
+                                <th class="p-3 text-right">عملیات مالی</th>
+                            </tr></thead>
+                            <tbody>
+                                <template x-for="p in payrolls" :key="p.id">
+                                    <tr class="border-t">
+                                        <td class="p-3 font-medium" x-text="p.teacher_name"></td>
+                                        <td class="p-3" x-text="p.year + '/' + p.month"></td>
+                                        <td class="p-3" x-text="p.count_60 + '/' + p.count_90 + '/' + p.count_120"></td>
+                                        <td class="p-3 font-medium" x-text="formatMoney(p.gross_amount)"></td>
+                                        <td class="p-3">
+                                            <button x-show="!p.is_paid" @click="markPaid(p.id)" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-blue-700 transition">ثبت به عنوان پرداخت‌شده</button>
+                                            <span x-show="p.is_paid" class="text-emerald-600 text-xs font-medium">✓ پرداخت‌شده</span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Reject Report Modal -->
+    <div x-show="rejectingReportId" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <h3 class="font-bold mb-3 text-base">دلیل رد گزارش</h3>
+            <textarea x-model="rejectReason" rows="3" placeholder="لطفاً دلیل رد گزارش را وارد کنید..." class="w-full border p-3 rounded-xl text-sm mb-4 focus:outline-none" required></textarea>
+            <div class="flex gap-2">
+                <button @click="confirmReject()" class="bg-red-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-red-700 transition">ثبت رد گزارش</button>
+                <button @click="rejectingReportId = null" class="border px-4 py-2 rounded-xl text-sm hover:bg-slate-50 transition">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/portal.js' %}"></script>
+    <script>
+        window.roleLabel = roleLabel;
+        window.statusLabel = statusLabel;
+        window.statusClass = statusClass;
+        window.formatDate = formatDate;
+        window.formatMoney = formatMoney;
+    </script>
+</body>
+</html>
