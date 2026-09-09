@@ -8,6 +8,8 @@ from apps.users.models import (
     School,
     Teacher,
     TeacherClassAssignment,
+    TeacherHourlyRate,
+    TeacherMonthlyPayroll,
 )
 
 
@@ -71,3 +73,42 @@ class ClassAdmin(admin.ModelAdmin):
 class TeacherClassAssignmentAdmin(admin.ModelAdmin):
     list_display = ("teacher", "assigned_class", "start_date", "end_date")
     list_filter = ("assigned_class__school",)
+
+
+@admin.register(TeacherHourlyRate)
+class TeacherHourlyRateAdmin(admin.ModelAdmin):
+    list_display = ("teacher", "academic_term", "hourly_rate")
+    list_filter = ("academic_term",)
+    search_fields = (
+        "teacher__user__username",
+        "teacher__user__first_name",
+        "teacher__user__last_name",
+    )
+
+
+@admin.register(TeacherMonthlyPayroll)
+class TeacherMonthlyPayrollAdmin(admin.ModelAdmin):
+    list_display = (
+        "teacher",
+        "year",
+        "month",
+        "gross_amount",
+        "count_60",
+        "count_90",
+        "count_120",
+        "is_paid",
+        "calculated_at",
+    )
+    list_filter = ("year", "month", "is_paid")
+    search_fields = (
+        "teacher__user__username",
+        "teacher__user__first_name",
+        "teacher__user__last_name",
+    )
+    readonly_fields = (
+        "count_60",
+        "count_90",
+        "count_120",
+        "gross_amount",
+        "calculated_at",
+    )

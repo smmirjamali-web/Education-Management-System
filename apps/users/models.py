@@ -3,6 +3,7 @@ from datetime import date
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -56,8 +57,13 @@ class Teacher(SoftDeleteModel):
 
 class School(SoftDeleteModel):
     name = models.CharField(max_length=100, verbose_name="نام مدرسه")
-    address = models.TextField(verbose_name= "آدرس")
-    postal_code = models.CharField(max_length=10, unique=True,verbose_name="کد پستی", help_text="کد پستی 10 رقمی و یکتا")
+    address = models.TextField(verbose_name="آدرس")
+    postal_code = models.CharField(
+        max_length=10,
+        unique=True,
+        verbose_name="کد پستی",
+        help_text="کد پستی 10 رقمی و یکتا",
+    )
 
     class Meta:
         verbose_name = "مدرسه"
@@ -112,10 +118,14 @@ class Class(SoftDeleteModel):
 
 class TeacherClassAssignment(SoftDeleteModel):
     teacher = models.ForeignKey(
-        Teacher, on_delete=models.CASCADE, related_name="assignments"
+        Teacher,
+        on_delete=models.CASCADE,
+        related_name="assignments",
     )
     assigned_class = models.ForeignKey(
-        Class, on_delete=models.CASCADE, related_name="assignments"
+        Class,
+        on_delete=models.CASCADE,
+        related_name="assignments",
     )
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
@@ -124,21 +134,91 @@ class TeacherClassAssignment(SoftDeleteModel):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError("تاریخ پایان همکاری نمی‌تواند قبل از تاریخ شروع باشد.")
 
-        if self.assigned_class_id and self.start_date:
-            assignments = TeacherClassAssignment.objects.filter(
-                assigned_class=self.assigned_class
-            )
-            if self.pk:
-                assignments = assignments.exclude(pk=self.pk)
+        if self.start_date and self.assigned_class_id:
+            overlapping = TeacherClassAssignment.objects.filter(
+                assigned_class=self.assigned_class_id
+            ).exclude(pk=self.pk)
 
-            for assign in assignments:
-                assign_end = assign.end_date or date.max
-                current_end = self.end_date or date.max
+            for other in overlapping:
+                if self.end_date and self.end_date < other.start_date:
+                    continue
 
-                if self.start_date <= assign_end and assign.start_date <= current_end:
-                    raise ValidationError(
-                        "بازه زمانی این انتساب با انتساب دیگری برای این کلاس هم‌پوشانی دارد."
-                    )
+                if other.end_date and other.end_date < self.start_date:
+                    continue
+
+                raise ValidationError(
+                    "این بازه زمانی با assignment دیگری برای همین کلاس هم‌پوشانی دارد."
+                )
 
     def __str__(self):
-        return f"{self.teacher} -> {self.assigned_class} ({self.start_date} to {self.end_date or 'Present'})"
+        return (
+            f"{self.teacher} -> {self.assigned_class} "
+            f"({self.start_date} to {self.end_date or 'Present'})"
+        )
+
+class TeacherHourlyRate(SoftDeleteModel):
+    teacher = models.ForeignKey(
+        Teacher,
+        on_delete=models.CASCADE,
+        related_name="hourly_rates",
+    )
+    academic_term = models.ForeignKey(
+        AcademicTerm,
+        on_delete=models.CASCADE,
+        related_name="hourly_rates",
+    )
+    hourly_rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        validators=[
+            MinValueValidator(0),
+        ],
+        help_text="نرخ حق‌التدریس بر اساس جلسه ۹۰ دقیقه‌ای",
+    )
+
+    class Meta:
+        unique_together = ("teacher", "academic_term")
+
+    def __str__(self):
+        return (
+            f"{self.teacher} — "
+            f"{self.academic_term.title}: "
+            f"{self.hourly_rate}"
+        )
+
+
+class TeacherMonthlyPayroll(SoftDeleteModel):
+    teacher = models.ForeignKey(
+        Teacher,
+        on_delete=models.CASCADE,
+        related_name="payrolls",
+    )
+    year = models.PositiveIntegerField()
+    month = models.PositiveIntegerField(
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(12),
+        ],
+    )
+    count_60 = models.PositiveIntegerField(default=0)
+    count_90 = models.PositiveIntegerField(default=0)
+    count_120 = models.PositiveIntegerField(default=0)
+    gross_amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=0,
+        default=0,
+    )
+    is_paid = models.BooleanField(default=False)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    calculated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("teacher", "year", "month")
+        ordering = ["-year", "-month", "teacher"]
+
+    def __str__(self):
+        return (
+            f"{self.teacher} — "
+            f"{self.year}/{self.month}: "
+            f"{self.gross_amount}"
+        )

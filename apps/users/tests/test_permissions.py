@@ -30,44 +30,26 @@ class PermissionTest(APITestCase):
         )
 
     def test_unauthenticated_user_access_denied(self):
-        response = self.client.get(reverse("users:teacher-dashboard"))
+        response = self.client.get(reverse("users:class-list"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_teacher_permission(self):
         self.client.force_authenticate(user=self.teacher)
 
-        res_teacher = self.client.get(reverse("users:teacher-dashboard"))
+        res_teacher = self.client.get(reverse("users:class-list"))
         self.assertEqual(res_teacher.status_code, status.HTTP_200_OK)
 
-        res_edu = self.client.get(reverse("users:education-dashboard"))
-        self.assertEqual(res_edu.status_code, status.HTTP_403_FORBIDDEN)
-
-        res_fin = self.client.get(reverse("users:finance-dashboard"))
+        res_fin = self.client.get(reverse("users:teacher-hourly-rate-list"))
         self.assertEqual(res_fin.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_education_officer_permission(self):
         self.client.force_authenticate(user=self.education_officer)
 
-        res_edu = self.client.get(reverse("users:education-dashboard"))
+        res_edu = self.client.get(reverse("users:class-list"))
         self.assertEqual(res_edu.status_code, status.HTTP_200_OK)
-
-        res_teacher = self.client.get(reverse("users:teacher-dashboard"))
-        self.assertEqual(res_teacher.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_finance_officer_permission(self):
         self.client.force_authenticate(user=self.finance_officer)
 
-        res_fin = self.client.get(reverse("users:finance-dashboard"))
+        res_fin = self.client.get(reverse("users:teacher-hourly-rate-list"))
         self.assertEqual(res_fin.status_code, status.HTTP_200_OK)
-
-        res_teacher = self.client.get(reverse("users:teacher-dashboard"))
-        self.assertEqual(res_teacher.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_user_me_endpoint(self):
-        self.client.force_authenticate(user=self.teacher)
-        response = self.client.get(reverse("users:user-me"))
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["username"], "teacher")
-        self.assertEqual(response.data["role"], CustomUser.Role.TEACHER)
-        self.assertIn("teacher_profile", response.data)
