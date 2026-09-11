@@ -42,78 +42,108 @@ Implemented features:
 - Teacher assignment overlap prevention
 - Teacher access restricted to assigned classes
 - Filtering and search support
-- Detailed teacher information in class responses
+- Detailed teacher information in class responses[cite: 8]
 
-## Phase 3 – Session Reporting
+## Phase 3 – Session Reporting[cite: 8]
 
-Phase 3 has been completed.
+Phase 3 has been completed[cite: 8].
 
-Implemented features:
+Implemented features[cite: 8]:
 
-- Class session management
-- Teacher session reports
-- Teacher can create reports only for their assigned classes
-- 48-hour report submission deadline
-- Automatic late-report detection
-- Report lifecycle:
-  - Draft
-  - Submitted
-  - Approved
-  - Rejected
-- Education Officer can approve or reject submitted reports
-- Rejection requires a reason
-- Rejected reports can be edited and resubmitted by the teacher
-- Report filtering by:
-  - School
-  - Class
-  - Teacher
-  - Date range
-  - Status
-  - Late status
+- Class session management[cite: 8]
+- Teacher session reports[cite: 8]
+- Teacher can create reports only for their assigned classes[cite: 8]
+- 48-hour report submission deadline[cite: 8]
+- Automatic late-report detection[cite: 8]
+- Report lifecycle[cite: 8]:
+  - Draft[cite: 8]
+  - Submitted[cite: 8]
+  - Approved[cite: 8]
+  - Rejected[cite: 8]
+- Education Officer can approve or reject submitted reports[cite: 8]
+- Rejection requires a reason[cite: 8]
+- Rejected reports can be edited and resubmitted by the teacher[cite: 8]
+- Report filtering by[cite: 8]:
+  - School[cite: 8]
+  - Class[cite: 8]
+  - Teacher[cite: 8]
+  - Date range[cite: 8]
+  - Status[cite: 8]
+  - Late status[cite: 8]
 
-## Phase 4 – Teacher Payroll & Advanced Features
+## Phase 4 – Teacher Payroll & Advanced Features[cite: 8]
 
-Phase 4 has been completed.
+Phase 4 has been completed[cite: 8].
 
-Implemented features:
+Implemented features[cite: 8]:
 
-- Teacher hourly rate management
-- Teacher monthly payroll calculation and processing
-- Present students count tracking in session reports
-- Expanded API endpoints and permissions for advanced operations
-- Frontend templates and static asset integration
+- Teacher hourly rate management[cite: 8]
+- Teacher monthly payroll calculation and processing[cite: 8]
+- Present students count tracking in session reports[cite: 8]
+- Expanded API endpoints and permissions for advanced operations[cite: 8]
+- Frontend templates and static asset integration[cite: 8]
 
-## Tech Stack
+## Tech Stack[cite: 8]
 
-- Python
-- Django
-- Django REST Framework
-- PostgreSQL
-- django-filter
-- SimpleJWT
-- drf-spectacular
+- Python[cite: 8]
+- Django[cite: 8]
+- Django REST Framework[cite: 8]
+- PostgreSQL[cite: 8]
+- django-filter[cite: 8]
+- SimpleJWT[cite: 8]
+- drf-spectacular[cite: 8]
+- Docker & Docker Compose
 
-## Project Status
+## Project Status[cite: 8]
 
-- ✅ Phase 1 – Completed
-- ✅ Phase 2 – Completed
-- ✅ Phase 3 – Completed
-- ✅ Phase 4 – Completed
+- ✅ Phase 1 – Completed[cite: 8]
+- ✅ Phase 2 – Completed[cite: 8]
+- ✅ Phase 3 – Completed[cite: 8]
+- ✅ Phase 4 – Completed[cite: 8]
 
-## Installation
+## Installation & Running
 
-```bash
-git clone <repository-url>
-cd Education-Management-System
+### Running with Docker (Recommended)
 
-python -m venv .venv
-source .venv/bin/activate
+1. Clone the repository and navigate to the project directory:
+   ```bash
+   git clone <repository-url>
+   cd Education-Management-System
+Copy the environment configuration file:
 
-pip install -r requirements.txt
-Database Configuration
-The project uses PostgreSQL.
+Bash
+cp .env.example .env
+Build and run the containers:
 
-Create a .env file and configure:
+Bash
+docker compose up -d --build
+Run database migrations:
+
+Bash
+docker compose exec web python manage.py migrate
+Seed sample data:
+
+Bash
+docker compose exec web python manage.py seed_data
+Run tests:
+
+Bash
+docker compose exec web pytest
+Local Installation
+[cite: 8]
+Bash
+git clone <repository-url>[cite: 8]
+cd Education-Management-System[cite: 8]
+
+python -m venv .venv[cite: 8]
+source .venv/bin/activate[cite: 8]
+
+pip install -r requirements.txt[cite: 8]
+Database Configuration[cite: 8]:
+
+The project uses PostgreSQL[cite: 8].
+
+Create a .env file and configure[cite: 8]:
 
 Code snippet
 DB_ENGINE=django.db.backends.postgresql
@@ -122,15 +152,17 @@ DB_USER=postgres
 DB_PASSWORD=your_postgres_password
 DB_HOST=localhost
 DB_PORT=5432
-Make sure PostgreSQL is running and the configured database and user exist.
+Make sure PostgreSQL is running and the configured database and user exist[cite: 8].
 
-Migrations
+Migrations[cite: 8]:
+
 Bash
-python manage.py migrate
-User Setup and Sample Data
-This project does not support public sign-up. Users are created by the system administrator.
+python manage.py migrate[cite: 8]
+User Setup and Sample Data[cite: 8]:
 
-Create a user with a selected role:
+This project does not support public sign-up. Users are created by the system administrator[cite: 8].
+
+Create a user with a selected role[cite: 8]:
 
 Bash
 python manage.py create_user \
@@ -139,50 +171,62 @@ python manage.py create_user \
   --role=teacher \
   --phone=09121234567 \
   --emergency-phone=09121230001
-Available roles:
+Available roles[cite: 8]:
 
-Teacher
+Teacher[cite: 8]
 
-Education Officer
+Education Officer[cite: 8]
 
-Finance Officer
+Finance Officer[cite: 8]
 
-Load sample data:
+Load sample data[cite: 8]:
 
 Bash
-python manage.py seed_data
-Run
+python manage.py seed_data[cite: 8]
+Run[cite: 8]:
+
 Bash
-python manage.py runserver
+python manage.py runserver[cite: 8]
 API Documentation
-After starting the development server, interactive API documentation is available at:
+[cite: 8]
+After starting the development server, interactive API documentation is available at[cite: 8]:
 
 Swagger: /api/docs/swagger/
 
+[cite: 8]
+
 ReDoc: /api/docs/redoc/
 
+[cite: 8]
+
 Tests
-Run the complete test suite:
+[cite: 8]
+Run the complete test suite[cite: 8]:
 
 Bash
 python manage.py test
-The test suite covers:
+Or via Docker using pytest:
 
-Role-based access control
+Bash
+docker compose exec web pytest
+The test suite covers[cite: 8]:
 
-Class session permissions
+Role-based access control[cite: 8]
 
-Report creation & attendance tracking
+Class session permissions[cite: 8]
 
-Teacher-class ownership
+Report creation & attendance tracking[cite: 8]
 
-48-hour submission rule
+Teacher-class ownership[cite: 8]
 
-Late report detection
+48-hour submission rule[cite: 8]
 
-Report approval & rejection lifecycle
+Late report detection[cite: 8]
 
-Teacher payroll and hourly rate calculations
+Report approval & rejection lifecycle[cite: 8]
+
+Teacher payroll and hourly rate calculations[cite: 8]
 
 License
-This project is developed as the final project of the Python Django Bootcamp.
+[cite: 8]
+This project is developed as the final project of the Python Django Bootcamp[cite: 8].
